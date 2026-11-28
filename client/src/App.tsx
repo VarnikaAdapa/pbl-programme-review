@@ -3,11 +3,13 @@ import type { MetaResponse, ReviewFilters } from '../../shared/types';
 import { api } from './api';
 import GrantPage, { type GrantSelection } from './pages/GrantPage';
 import ReviewPage from './pages/ReviewPage';
+import SummaryPage from './pages/SummaryPage';
 
-type Tab = 'review' | 'grants';
+type Tab = 'review' | 'summary' | 'grants';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'review', label: 'Programme review' },
+  { id: 'summary', label: 'Review summary' },
   { id: 'grants', label: 'Grant report' },
 ];
 
@@ -75,6 +77,7 @@ export default function App() {
         {error && <p className="error">Could not load the app: {error}</p>}
         {!error && (!meta || !filters) && <p className="muted">Loading…</p>}
         {meta && filters && tab === 'review' && <ReviewPage meta={meta} filters={filters} onFiltersChange={setFilters} />}
+        {meta && filters && tab === 'summary' && <SummaryPage meta={meta} filters={filters} onFiltersChange={setFilters} />}
         {meta && filters && grant && tab === 'grants' && (
           <GrantPage
             meta={meta}

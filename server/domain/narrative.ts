@@ -153,7 +153,7 @@ export function writeGrantReport(f: GrantFacts): ReportDoc {
     f.evidence.length === 0
       ? `No evidence assets are linked to ${monthLong}.`
       : `${plural(f.evidence.length, 'evidence item is', 'evidence items are')} linked to ${monthLong}: ` +
-        joinAnd(f.evidence.map((e) => `"${e.title}" (${e.recordType === 'news_clipping' ? 'news clipping' : 'image'}, ${e.displayDistrict.toLowerCase().startsWith('grant-wide') ? 'grant-wide' : e.displayDistrict})`)) +
+        joinAnd(f.evidence.map((e) => `${e.recordId} "${e.title}" (${e.recordType === 'news_clipping' ? 'news clipping' : 'image'}, ${e.displayDistrict.toLowerCase().startsWith('grant-wide') ? 'grant-wide' : e.displayDistrict})`)) +
         '. All are synthetic assessment material, not real field records.';
   sections.push({
     id: 'evidence',

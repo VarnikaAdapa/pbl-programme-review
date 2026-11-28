@@ -4,6 +4,7 @@ import { checkDataQuality, computeMetrics, toSelection } from '../domain/metrics
 import { buildReview } from '../domain/review';
 import { assess, classify, explain } from '../domain/risk';
 import { attentionText } from '../domain/attention';
+import { previousOverall } from '../domain/summary';
 import { formatInt } from '../../shared/format';
 
 const rows = loadSchoolMonths();
@@ -267,6 +268,75 @@ describe('recommended actions (programme review)', () => {
     const review = buildReview(rows, months, { month: '2025-07' });
     for (const a of review.actions) {
       expect(a.owner).toBe(a.linkedMetric.startsWith('Evidence') ? 'M&E Lead' : 'Program Manager');
+    }
+  });
+});
+
+describe('monthly review summary', () => {
+  it('has the sections the brief asks for', () => {
+    const review = buildReview(rows, months, { month: '2025-09' });
+    expect(review.summary.sections.map((s) => s.heading)).toEqual([
+      'Achievements', 'Month-over-month changes', 'Gaps and risks', 'Priority districts', 'Discussion points',
+    ]);
+    const discussion = review.summary.sections.find((s) => s.id === 'discussion')!;
+    expect(discussion.paragraphs.every((p) => p.text.trim().endsWith('?') || p.text.startsWith('Agree'))).toBe(true);
+  });
+
+  it('July has no month-over-month change', () => {
+    const review = buildReview(rows, months, { month: '2025-07' });
+    const changes = review.summary.sections.find((s) => s.id === 'changes')!;
+    expect(changes.paragraphs[0].text).toBe('July 2025 is the first month in the data, so there is no month-over-month change.');
+  });
+
+  it('every number in the summary is a figure from the review', () => {
+    for (const f of [{ month: '2025-09' }, { month: '2025-08', district: 'District T' }] as const) {
+      const review = buildReview(f.district ? rows.filter((r) => r.district === f.district) : rows, months, f);
+      const allowed = new Set<string>();
+      const addRate = (v: number | null) => {
+        if (v === null) return;
+        allowed.add((v * 100).toFixed(1));
+        allowed.add(Math.abs(Math.round(v * 1000) / 10).toFixed(1));
+      };
+      const addInt = (n: number) => { allowed.add(formatInt(n)); allowed.add(String(n)); };
+      for (const snap of [review.current, review.previous!]) {
+        const mm = snap.metrics;
+        [mm.participationRate, mm.evidenceRate, mm.attendanceRate, mm.evidenceFollowThrough].forEach(addRate);
+        [mm.totalSchools, mm.participatingSchools, mm.schoolsWithEvidence, mm.enrollment, mm.participatingSchools - mm.schoolsWithEvidence].forEach(addInt);
+      }
+      Object.values(review.change).forEach(addRate);
+      const areas = review.districts ?? review.blocks;
+      addInt(areas.length);
+      for (const label of ['Critical', 'At Risk', 'Behind', 'On Track']) addInt(areas.filter((a) => a.assessment.overall === label).length);
+      for (const a of areas) {
+        a.assessment.indicators.forEach((i) => addRate(i.rate));
+        Object.values(a.change).forEach(addRate);
+        addInt(a.metrics.totalSchools);
+        addInt(a.priorityRank);
+      }
+      addInt(review.actions.length);
+      addInt(review.dataQuality.suspectSchools.length);
+      addInt(review.dataQuality.pblSchools);
+      addInt(review.dataQuality.schoolsWithUnlistedClassAttendance);
+      [review.dataQuality.attendanceRateIncludingSuspect, review.dataQuality.attendanceRateExcludingSuspect].forEach(addRate);
+      const movedUp = areas.filter((a) => {
+        const prev = previousOverall(a);
+        const order = ['Critical', 'At Risk', 'Behind', 'On Track'];
+        return prev && order.indexOf(a.assessment.overall!) > order.indexOf(prev);
+      }).length;
+      addInt(movedUp);
+
+      const texts = [...review.summary.sections.flatMap((s) => s.paragraphs.map((p) => p.text)), ...review.summary.facts.map((x) => x.value)];
+      for (const t of texts) {
+        const cleaned = t
+          .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December|Jul|Aug|Sep) \d{4}\b/g, '')
+          .replace(/\b(35|60|75)%/g, '')
+          .replace(/Block \d+/g, '')
+          .replace(/more than 1,000/g, '')
+          .replace(/Classes 6–8/g, '');
+        for (const n of cleaned.match(/\d+(?:,\d+)*(?:\.\d)?/g) ?? []) {
+          expect(allowed.has(n), `"${n}" in: ${t}`).toBe(true);
+        }
+      }
     }
   });
 });

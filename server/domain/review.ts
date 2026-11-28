@@ -12,6 +12,7 @@ import {
 } from '../../shared/types';
 import { buildReviewActions } from './actions';
 import { buildAttention } from './attention';
+import { writeReviewSummary } from './summary';
 import {
   checkDataQuality,
   computeMetrics,
@@ -172,7 +173,7 @@ export function buildReview(areaRows: SchoolMonth[], months: string[], filters: 
     ? `${filters.block.replace(`${filters.district} - `, '')} (${filters.district})`
     : (filters.district ?? 'all districts');
 
-  return {
+  const review: Omit<ReviewResponse, 'summary'> = {
     filters,
     previousMonth,
     current,
@@ -198,4 +199,5 @@ export function buildReview(areaRows: SchoolMonth[], months: string[], filters: 
     }),
     dataQuality,
   };
+  return { ...review, summary: writeReviewSummary(review) };
 }

@@ -158,6 +158,7 @@ export interface ReviewResponse {
   attention: AttentionItem[];
   actions: ActionItem[];
   dataQuality: DataQualityNote;
+  summary: ReportDoc; // monthly review summary for the selected filters
 }
 
 export interface MetaResponse {

@@ -471,3 +471,5 @@ td.priority { font-weight: 600; white-space: nowrap; }
 td.priority-high { color: var(--ink); }
 td.priority-medium, td.priority-low { font-weight: 400; }
 td.nowrap { white-space: nowrap; }
+
+.intro { margin: 12px 0; font-size: 13px; }

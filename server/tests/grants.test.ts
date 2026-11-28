@@ -142,7 +142,8 @@ describe('grant report text', () => {
           .replace(/\b\d{1,2} [A-Z][a-z]{2} \d{4}\b/g, '')
           .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December|Jul|Aug|Sep) \d{4}\b/g, '')
           .replace(/\b(35|60|75)%/g, '')
-          .replace(/Classes 6–8/g, '');
+          .replace(/Classes 6–8/g, '')
+          .replace(/\b[A-Z]+_[A-Z]+_\d+\b/g, ''); // evidence record IDs such as NEWS_AA_01
         for (const n of cleaned.match(/\d[\d,]*(\.\d)?/g) ?? []) {
           expect(allowed.has(n), `"${n}" in ${g} ${m}: ${t}`).toBe(true);
         }
