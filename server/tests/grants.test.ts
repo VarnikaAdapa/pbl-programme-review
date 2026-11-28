@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadGrantData, loadSchoolMonths } from '../data/csv';
+import { buildGrantActions } from '../domain/actions';
 import { buildGrantFacts } from '../domain/grants';
 import { buildGrantAttention, writeGrantReport } from '../domain/narrative';
 import { reportToText } from '../../shared/report';
@@ -147,5 +148,24 @@ describe('grant report text', () => {
         }
       }
     }
+  });
+});
+
+describe('recommended actions', () => {
+  it('grant: 3-5 actions with owner, priority, due date, status and linked metric', () => {
+    for (const [g, m] of ALL) {
+      const f = facts(g, m);
+      const actions = buildGrantActions(f);
+      expect(actions.length).toBeLessThanOrEqual(5);
+      for (const a of actions) {
+        expect(['Program Manager', 'M&E Lead']).toContain(a.owner);
+        expect(['High', 'Medium', 'Low']).toContain(a.priority);
+        expect(a.dueDate).toBe(f.reportDueDate);
+        expect(a.status).toBe('Open');
+        expect(a.linkedMetric).not.toBe('');
+      }
+    }
+    // AA July: two At Risk indicators, an At Risk milestone and no evidence -> 4 actions
+    expect(buildGrantActions(facts('GRANT_AA_2025', '2025-07'))).toHaveLength(4);
   });
 });

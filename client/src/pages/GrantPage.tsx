@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { GrantReportResponse, MetaResponse } from '../../../shared/types';
 import { formatDate, formatInt, formatMonth, formatPct, formatPts } from '../../../shared/format';
 import { api } from '../api';
+import ActionsTable from '../components/ActionsTable';
 import AttentionBox from '../components/AttentionBox';
 import EvidenceGallery from '../components/EvidenceGallery';
 import Help from '../components/Help';
@@ -159,6 +160,7 @@ export default function GrantPage({ meta, selection, onSelectionChange, excludeS
               </div>
             </div>
             <AttentionBox items={data.attention} onOpenArea={(district) => onOpenDistrict(district, data.month)} />
+            <ActionsTable actions={data.actions} emptyText="No actions: indicators are On Track, milestones complete and evidence linked." />
           </Step>
 
           <Step id="g-step-2" n={2} title="Check the facts" question="Everything the report is written from, with where it comes from.">

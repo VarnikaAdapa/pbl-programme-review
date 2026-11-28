@@ -253,3 +253,20 @@ describe('block level', () => {
     expect(review.schools!.filter((s) => s.countedAsParticipating)).toHaveLength(review.current.metrics.participatingSchools);
   });
 });
+
+describe('recommended actions (programme review)', () => {
+  it('September, all districts: 5 actions for the worst districts, due 14 days after month end', () => {
+    const review = buildReview(rows, months, { month: '2025-09' });
+    expect(review.actions).toHaveLength(5);
+    expect(review.actions[0].linkedTo).toBe(review.districts![0].name);
+    expect(review.actions[0].priority).toBe('High');
+    expect(review.actions.every((a) => a.dueDate === '2025-10-14' && a.status === 'Open')).toBe(true);
+  });
+
+  it('evidence gaps go to the M&E Lead, others to the Program Manager', () => {
+    const review = buildReview(rows, months, { month: '2025-07' });
+    for (const a of review.actions) {
+      expect(a.owner).toBe(a.linkedMetric.startsWith('Evidence') ? 'M&E Lead' : 'Program Manager');
+    }
+  });
+});

@@ -156,6 +156,7 @@ export interface ReviewResponse {
   blocks: GeoRow[];
   schools: SchoolRow[] | null; // only when a block is selected
   attention: AttentionItem[];
+  actions: ActionItem[];
   dataQuality: DataQualityNote;
 }
 
@@ -327,5 +328,19 @@ export interface GrantFacts {
 
 export interface GrantReportResponse extends GrantFacts {
   attention: AttentionItem[];
+  actions: ActionItem[];
   report: ReportDoc;
+}
+
+// ---------- Recommended actions (Tier 3) ----------
+
+export interface ActionItem {
+  priority: 'High' | 'Medium' | 'Low';
+  action: string; // what to do
+  linkedTo: string; // district, block or grant the gap belongs to
+  linkedMetric: string; // e.g. "Evidence submission 22.2% (Critical)"
+  owner: string; // a role that appears in the data: Program Manager or M&E Lead
+  dueDate: string; // "2025-10-14"
+  status: 'Open';
+  rule: string; // which rule produced it
 }

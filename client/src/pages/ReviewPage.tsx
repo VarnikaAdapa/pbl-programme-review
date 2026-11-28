@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { GeoRow, Indicator, MetaResponse, ReviewFilters, ReviewResponse } from '../../../shared/types';
 import { formatInt, formatMonth, formatPct } from '../../../shared/format';
 import { api } from '../api';
+import ActionsTable from '../components/ActionsTable';
 import AttentionBox from '../components/AttentionBox';
 import Breadcrumb from '../components/Breadcrumb';
 import Filters from '../components/Filters';
@@ -220,6 +221,7 @@ export default function ReviewPage({ meta, filters, onFiltersChange }: Props) {
           </Step>
 
           <Step id="step-2" n={2} title="Where to follow up" question={followQuestion}>
+            <ActionsTable actions={review.actions} emptyText="No actions: every area here is On Track." />
             {review.schools ? (
               <SchoolTable schools={review.schools} fileName={`schools_${fileSlug(filters)}.csv`} />
             ) : (

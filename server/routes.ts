@@ -3,6 +3,7 @@
 import { Router, type Request } from 'express';
 import type { Grade, GrantReportResponse, MetaResponse, ReviewFilters, Subject } from '../shared/types';
 import type { Repository } from './data/repository';
+import { buildGrantActions } from './domain/actions';
 import { buildGrantFacts } from './domain/grants';
 import { buildGrantAttention, writeGrantReport } from './domain/narrative';
 import { buildReview } from './domain/review';
@@ -109,7 +110,12 @@ export function createApiRouter(repo: Repository): Router {
     const facts = buildGrantFacts({
       grant, records, month, schoolRows, finance, evidence, excludeSuspect: parseExcludeSuspect(req),
     });
-    const body: GrantReportResponse = { ...facts, attention: buildGrantAttention(facts), report: writeGrantReport(facts) };
+    const body: GrantReportResponse = {
+      ...facts,
+      attention: buildGrantAttention(facts),
+      actions: buildGrantActions(facts),
+      report: writeGrantReport(facts),
+    };
     res.json(body);
   });
 

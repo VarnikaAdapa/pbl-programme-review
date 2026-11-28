@@ -10,6 +10,7 @@ import {
   type SchoolMonth,
   type SchoolRow,
 } from '../../shared/types';
+import { buildReviewActions } from './actions';
 import { buildAttention } from './attention';
 import {
   checkDataQuality,
@@ -166,6 +167,10 @@ export function buildReview(areaRows: SchoolMonth[], months: string[], filters: 
   const blocks = buildGeoTable('block', currentRows, previousRows, filters.month, previousMonth, sel);
 
   const dataQuality = checkDataQuality(currentRows, filters.month, sel);
+  const areasBelow = districts ?? (filters.block ? [] : blocks);
+  const selectedName = filters.block
+    ? `${filters.block.replace(`${filters.district} - `, '')} (${filters.district})`
+    : (filters.district ?? 'all districts');
 
   return {
     filters,
@@ -177,14 +182,19 @@ export function buildReview(areaRows: SchoolMonth[], months: string[], filters: 
     districts,
     blocks,
     schools: filters.block ? buildSchoolRows(currentRows, sel) : null,
-    // The sentences talk about the level below the selected area.
+    // The sentences and actions talk about the level below the selected area.
     attention: buildAttention({
       current,
       previousMonth,
       change,
-      areas: districts ?? (filters.block ? [] : blocks),
+      areas: areasBelow,
       dataQuality,
       excludeSuspect: sel.excludeSuspect,
+    }),
+    actions: buildReviewActions(filters, areasBelow, {
+      name: selectedName,
+      metrics: current.metrics,
+      indicators: current.assessment.indicators,
     }),
     dataQuality,
   };

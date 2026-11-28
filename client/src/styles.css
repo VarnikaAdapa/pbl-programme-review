@@ -464,3 +464,10 @@ tr.total-row td { font-weight: 600; background: var(--bg-soft); }
   .no-print { display: none; }
   @page { size: A4; margin: 16mm; }
 }
+
+/* ---------- recommended actions ---------- */
+
+td.priority { font-weight: 600; white-space: nowrap; }
+td.priority-high { color: var(--ink); }
+td.priority-medium, td.priority-low { font-weight: 400; }
+td.nowrap { white-space: nowrap; }
