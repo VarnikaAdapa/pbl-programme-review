@@ -60,6 +60,7 @@ CREATE TABLE grants (
 CREATE TABLE grant_districts (
   grant_id  TEXT NOT NULL REFERENCES grants (grant_id),
   district  TEXT NOT NULL,
+  position  SMALLINT NOT NULL,             -- order as listed in the file
   PRIMARY KEY (grant_id, district)
 );
 

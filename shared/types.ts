@@ -229,3 +229,103 @@ export interface EvidenceAsset {
   relativePath: string; // "images/....png", served at /evidence/images/....png
   usageNote: string;
 }
+
+// ---------- Grant report screen ----------
+
+/** One line of a printed report, with where its numbers come from. */
+export interface ReportParagraph {
+  text: string;
+  source: string;
+}
+
+export interface ReportSection {
+  id: string;
+  heading: string;
+  paragraphs: ReportParagraph[];
+}
+
+export interface ReportFact {
+  label: string;
+  value: string;
+  source: string;
+}
+
+/** A report preview: computed facts table + generated paragraphs, each with a source line. */
+export interface ReportDoc {
+  title: string;
+  subtitle: string;
+  facts: ReportFact[];
+  sections: ReportSection[];
+  note: string; // how the text was produced
+}
+
+/** Recalculated value vs the value given in the grant file. */
+export interface FactCheck {
+  field: string;
+  computed: string;
+  file: string;
+  matches: boolean;
+}
+
+export interface FinanceLine {
+  budgetLine: string;
+  approvedUnits: number;
+  monthlyUnits: number;
+  cumulativeUnits: number;
+  unspentUnits: number;
+  fileRate: number; // as given in the file
+}
+
+export interface FinanceSummary {
+  lines: FinanceLine[];
+  approvedUnits: number;
+  monthlyUnits: number;
+  cumulativeUnits: number;
+  unspentUnits: number;
+  utilisation: number; // cumulative / approved, from units (the file only gives per-line rates)
+  monthsElapsed: number;
+  monthsTotal: number;
+  elapsedShare: number; // straight-line expectation (our rule)
+  gap: number; // utilisation - elapsedShare
+  periodEnded: boolean;
+}
+
+export interface GrantRisk {
+  kind: 'indicator' | 'milestone' | 'evidence' | 'finance';
+  text: string;
+  source: string;
+}
+
+export interface EvidenceItem extends EvidenceAsset {
+  displayDistrict: string; // "District Group" shown as "Grant-wide (multiple districts)"
+  url: string;
+}
+
+/** The facts the report writer works from. Everything here is computed or read from the files. */
+export interface GrantFacts {
+  grant: Grant;
+  month: string;
+  months: string[];
+  previousMonth: string | null;
+  reportDueDate: string;
+  reportStatus: string; // as given in the file
+  excludeSuspect: boolean;
+  performance: {
+    current: MonthSnapshot;
+    change: Changes;
+    checks: FactCheck[];
+    allMatch: boolean;
+    mismatchReason: string | null;
+    districts: GeoRow[];
+    suspectSchools: SuspectSchool[];
+  };
+  finance: FinanceSummary;
+  milestones: Milestone[];
+  evidence: EvidenceItem[];
+  risks: GrantRisk[];
+}
+
+export interface GrantReportResponse extends GrantFacts {
+  attention: AttentionItem[];
+  report: ReportDoc;
+}

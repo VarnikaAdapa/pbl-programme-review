@@ -96,7 +96,7 @@ export function createPostgresRepository(connectionString: string): Repository {
     async getGrants() {
       const { rows } = await pool.query(
         `SELECT g.grant_id, g.donor, g.grant_name, g.period_start, g.period_end,
-                array_agg(d.district ORDER BY d.district) AS districts
+                array_agg(d.district ORDER BY d.position) AS districts
            FROM grants g JOIN grant_districts d USING (grant_id)
           GROUP BY g.grant_id ORDER BY g.grant_id`,
       );
@@ -107,7 +107,7 @@ export function createPostgresRepository(connectionString: string): Repository {
           grantName: r.grant_name,
           periodStart: r.period_start,
           periodEnd: r.period_end,
-          districts: (r.districts as string[]).sort(compareDistrictNames),
+          districts: r.districts as string[], // in the order the file lists them
         }),
       );
     },

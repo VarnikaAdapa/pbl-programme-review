@@ -80,8 +80,8 @@ async function main() {
     await insertMany(
       client,
       'grant_districts',
-      ['grant_id', 'district'],
-      grants.flatMap((g) => g.districts.map((d) => [g.grantId, d])),
+      ['grant_id', 'district', 'position'],
+      grants.flatMap((g) => g.districts.map((d, i) => [g.grantId, d, i + 1])),
     );
     await insertMany(
       client,

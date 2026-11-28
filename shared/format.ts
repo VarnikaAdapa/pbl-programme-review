@@ -57,3 +57,16 @@ export function compareDistrictNames(a: string, b: string): number {
   const sb = b.replace(/^District /, '');
   return sa.length - sb.length || sa.localeCompare(sb);
 }
+
+/** ["District T", "District G", "District AK"] -> "Districts T, G and AK" */
+export function formatDistrictList(districts: string[]): string {
+  const short = districts.map((d) => d.replace(/^District /, ''));
+  if (short.length === 1) return `District ${short[0]}`;
+  return `Districts ${short.slice(0, -1).join(', ')} and ${short[short.length - 1]}`;
+}
+
+/** "a, b and c" */
+export function joinAnd(items: string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}

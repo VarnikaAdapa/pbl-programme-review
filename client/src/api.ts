@@ -1,6 +1,6 @@
 // Small wrapper around fetch for the Express API.
 
-import type { MetaResponse, ReviewFilters, ReviewResponse } from '../../shared/types';
+import type { GrantReportResponse, MetaResponse, ReviewFilters, ReviewResponse } from '../../shared/types';
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -21,4 +21,8 @@ export function toQuery(filters: ReviewFilters): string {
 export const api = {
   meta: () => getJson<MetaResponse>('/api/meta'),
   review: (filters: ReviewFilters) => getJson<ReviewResponse>(`/api/review?${toQuery(filters)}`),
+  grant: (grantId: string, month: string, excludeSuspect: boolean) =>
+    getJson<GrantReportResponse>(
+      `/api/grants/${encodeURIComponent(grantId)}?month=${month}${excludeSuspect ? '&excludeSuspect=true' : ''}`,
+    ),
 };

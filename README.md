@@ -1,10 +1,10 @@
 # PBL Programme Review
 
-A small web app for a programme team. It turns three months of school-level Project-Based Learning (PBL) survey data into a monthly review: headline numbers, trends, district and block rankings, and risk labels that explain themselves. You can drill down from all districts to a district, a block and its schools. A grant reporting section and a monthly review summary are being added next (see [Status](#status)).
+A small web app for a programme team. It turns three months of school-level Project-Based Learning (PBL) survey data into a monthly review: headline numbers, trends, district and block rankings, and risk labels that explain themselves. You can drill down from all districts to a district, a block and its schools. A grant reporting screen checks each grant's figures against the school data and drafts a report section from those facts.
 
 All data in this repository is **synthetic** and was provided for an assessment. School codes, districts, grants, finance units, images and media records are not real.
 
-- **Live demo:** _add Render URL here_
+- **Live demo:** https://pbl-programme-review.onrender.com/ (free plan: the first visit after 15 idle minutes takes 30–60 seconds to wake up)
 - **Stack:** React + Vite + TypeScript · Node + Express + TypeScript · PostgreSQL (Supabase)
 
 ---
@@ -18,9 +18,10 @@ All data in this repository is **synthetic** and was provided for an assessment.
 | Tier 1.3 District and block performance | Done |
 | Tier 1.4 Rule-based risk and gap engine | Done |
 | Data-quality checks (unlisted classes, suspected enrollment errors) | Done |
-| Tier 1.5 Grant reporting assistant | Next |
-| Tier 2 Monthly review summary + copy button | Planned |
-| Tier 3 Recommended actions | If time allows |
+| Tier 1.5 Grant reporting assistant | Done |
+| Tier 2.3 Report export: **Copy as text** and **Print / save as PDF** on the grant report, CSV download on every table | Done |
+| Tier 2.1 Monthly review summary | Partly: the "What needs attention" box summarises any month, district or block |
+| Tier 3 Recommended actions | Not done |
 
 ---
 
@@ -34,6 +35,19 @@ The page is laid out as three steps, with the filters, a breadcrumb and step lin
 
 Every `?` explains a metric or rule in one or two sentences.
 
+## Using the grant report screen
+
+Pick a grant and a reporting month. The switch for suspected enrollment errors is shared with the programme review screen.
+
+1. **At a glance.** Donor, period, districts (click one to open it on the programme review screen), report due date, report status as given in the file, overall status, and a "What needs attention" list.
+2. **Check the facts.** Everything the report is written from:
+   - *Programme performance*: each figure recalculated from the school data for the grant's districts, next to the value in the grant file, with a Matches / Differs check.
+   - *By district*: the grant's districts ranked by follow-up priority.
+   - *Finance*: budget lines as given in the file, a total row worked out from units, and spending against time.
+   - *Milestones*: parsed from the milestone summary.
+   - *Evidence*: only items tagged to this grant **and** this month, each labelled "Synthetic". Click a picture to see it full size with its caption and usage note.
+3. **Report section.** A printed-page preview: a key facts table, then short sections (performance, status, finance, milestones, evidence, follow-up items). Every paragraph has a source line under it. Untick sections you don't need, then **Copy as text** or **Print / save as PDF**.
+
 ---
 
 ## Run it locally
@@ -42,7 +56,7 @@ Requirements: Node 22.
 
 ```bash
 npm install
-cp .env.example .env      # leave DATABASE_URL empty to run from the CSV files
+cp .env.example .env      # Windows: copy .env.example .env. Leave DATABASE_URL empty to run from the CSV files
 npm run dev               # API on :3001, app on http://localhost:5173
 ```
 
@@ -87,7 +101,7 @@ data/*.csv ──► server/data/csv.ts ──► npm run seed ──► Postgre
                          server/domain/*.ts   pure functions: metrics, risk rules, rankings
                                                             │ computed facts
                                                             ▼
-                         server/routes.ts     REST API (/api/meta, /api/review)
+                         server/routes.ts     REST API (/api/meta, /api/review, /api/grants/:id)
                                                             │ JSON
                                                             ▼
                          client/src           React screens (no calculations in the browser)
@@ -109,9 +123,11 @@ server/
   domain/risk.ts      thresholds, labels, explanations
   domain/review.ts    month-over-month change, district/block tables, priority, school list
   domain/attention.ts "What needs attention" sentences (rule-based)
+  domain/grants.ts    grant facts: checks against the file, finance, pacing, risks
+  domain/narrative.ts report writer: facts in, text out (rule-based templates)
   scripts/seed.ts     CSV -> Postgres
   tests/              unit tests
-shared/               types and number formatting used by server and client
+shared/               types, number formatting and report-to-text used by server and client
 client/src/           React app
 db/schema.sql         database schema
 ```
@@ -190,6 +206,38 @@ Why worst-of-three on combined rates: it reproduces all 9 risk labels in the gra
 
 ---
 
+## Grant reporting rules
+
+| Topic | Rule |
+|---|---|
+| Performance | Recalculated from the school data for the grant's districts with the same formulas as the dashboard, then compared with the grant file field by field (rates to 4 decimals). All 9 grant-months match exactly. With the suspected-error switch on, Grant AA shows which figures differ and why (School ACCM is in District S). |
+| Risk status | Worst of participation, evidence submission and attendance. Reproduces all 9 labels in the grant file. |
+| Finance totals | Worked out from units, because the file only gives per-line rates. Per-line rates are shown as given. |
+| Finance note | Not used. Every one of the 45 rows says "Within plan", including at the end of the grant period with about a fifth of the budget unspent. |
+| Spending against time (our rule) | Share of budget used compared with the share of the grant period that has passed (straight line). At the end of September, the end of every grant's period, 79–81% is used, so 19–21% is unspent. That is listed as a follow-up item. Before the period ends, the gap is reported as a fact, not labelled as a risk. |
+| Milestones | Parsed from `milestone_summary` into milestone, status and owner. Anything not "Completed" is a follow-up item. |
+| Evidence | Only assets tagged to the selected grant and month. If there are none (true for every grant in July), the screen and report say "No evidence assets linked" and never borrow from another month. "District Group" is shown as "Grant-wide (multiple districts)". Every asset is labelled synthetic. |
+| Draft report text | **Not used.** The file's `draft_report_text` contradicts the data: the BB and CC September drafts say "Core indicators are on track" while their status is Behind (attendance 65.8% and 63.6%). The app writes its own text from the facts, and a unit test checks that no draft text ever appears in a generated report. |
+
+**Checks between files.** Besides the draft text, the app notices one more inconsistency. In August, Grant CC's milestone says "Evidence pack prepared: Completed", but the evidence index has no CC assets for August. This is shown as a follow-up item.
+
+**Rounding in the finance file.** In 4 rows the cumulative units are 1 more or less than the running total of monthly units, and the file's per-line utilisation rates differ from units ÷ approved by up to 1.1 points. These look like rounding, so the app shows the file's values and does not flag them on screen.
+
+---
+
+## How the text is written (AI approach)
+
+No AI model is used at run time. All narrative text, both the "What needs attention" sentences and the grant report, is produced by rule-based templates:
+
+- **One function, facts in and text out.** `writeGrantReport(facts: GrantFacts): ReportDoc` in `server/domain/narrative.ts`. `GrantFacts` holds only computed figures and values read from the files. `ReportDoc` is a facts table plus sections of paragraphs, each with a source line.
+- **Computed facts and generated text are kept apart** on screen: step 2 shows the facts, step 3 shows the text written from them, and the report itself puts the facts table first.
+- **Validation:** unit tests extract every number from the generated text and check that each one is a figure in the facts, for all 9 grant-months. The same kind of test covers the "What needs attention" sentences.
+- **Works without AI by design.** There is nothing to switch off: the deterministic summary is the product.
+
+**Plugging in an LLM later** (listed under future improvements): replace the body of `writeGrantReport` with a call that sends `GrantFacts` as JSON and asks for the same `ReportDoc` shape. Keep the current templates as the fallback when the model fails or times out. Run the same number-tracing check on the model's output before showing it, and reject or fall back if any number cannot be found in the facts.
+
+---
+
 ## Assumptions
 
 1. **Class and subject filters.** The survey's "which classes" and "which subject" answers do not match the attendance columns: about a third of schools that ran PBL each month have attendance in classes they did not list (July 551 of 1,687; August 625 of 1,899; September 682 of 2,119), and every "Math" or "Science" only school also has attendance in the other subject. So the filters work like this:
@@ -222,7 +270,33 @@ Why worst-of-three on combined rates: it reproduces all 9 risk labels in the gra
 - the exclude switch: off by default, and when on it changes attendance (District AA 30.1% to 59.1%) but not school counts;
 - the "What needs attention" sentences, including a check that every number in them is a figure from the review;
 - that 13 districts are Critical on evidence in July, and that rankings put the worst label first;
-- that recalculating each grant's numbers from the school data matches all 9 grant-month rows and their risk labels.
+- that recalculating each grant's numbers from the school data matches all 9 grant-month rows and their risk labels;
+- grant facts: the file check (and how it changes with the switch), finance totals and pacing, unspent budget at period end, evidence never borrowed from another month, "District Group" shown as grant-wide, the CC August evidence-pack inconsistency;
+- grant report text: the file's draft text never appears, BB September says Behind, and every number in the report traces to the facts.
+
+---
+
+## Limitations
+
+- **Three months of synthetic data.** Month-over-month change starts in August; there is no longer trend.
+- **Small areas swing a lot.** Many blocks have 1–3 schools, so one school changes a block's rate by tens of points. Tables show the school count next to every rate so these can be read with care.
+- **Survey answers do not match the attendance columns** (see Assumptions 1). The class/subject filter rule is a reasoned choice, not the only possible one.
+- **Attendance is self-reported** "average attendance per session". It cannot tell whether the same students attended both subjects.
+- **Data checks are rule-based.** Suspected enrollment errors are found with one fixed threshold (more than 1,000 in a class); other kinds of wrong entries would not be caught.
+- **Spending against time assumes straight-line spending.** Real grants often plan uneven spending; the file has no spending plan to compare with.
+- **Report text comes from templates.** It is accurate and traceable but plain and a little repetitive, and new kinds of facts need new templates.
+- **Read-only.** No sign-in, no saving or editing of reports, no upload of new months through the app (new data goes through the seed script).
+- **Free hosting.** The demo sleeps when idle and takes up to a minute to wake.
+
+---
+
+## How I used AI while building this
+
+The brief allows AI during development, so I used Claude as a coding assistant. The split:
+
+- **My decisions:** scope and build order; every metric definition (two evidence rates, the attendance formula, how class and subject filters work given the survey inconsistency); worst-of-three risk labels on combined rates; how each data problem is handled (not using the draft report text or the finance notes, the switch for suspected enrollment errors, never borrowing evidence from another month); no AI at runtime; and the plain internal-tool look.
+- **Where AI helped:** exploring the CSV files to find inconsistencies, drafting code, components and tests from those decisions, and checking the README against the data.
+- **How the result is checked:** unit tests compare every recalculated figure with the provided files (monthly totals, every school's label, all 9 grant rows and their labels), and test that every number in the generated text traces back to a computed fact. I reviewed the code module by module so I can explain and change any part of it.
 
 ---
 
@@ -240,3 +314,5 @@ Why worst-of-three on combined rates: it reproduces all 9 risk labels in the gra
 - Move aggregation into SQL views once data grows beyond a few hundred thousand rows.
 - Add sign-in and roles.
 - Let users upload a new month's CSV through the app, with the same validation as the seed script.
+- Optional LLM wording for the grant report, behind the same facts-in/text-out function and number-tracing check (see "How the text is written").
+- Save edited report text and a report status per grant and month, so a team can work on a report together.

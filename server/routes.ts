@@ -1,8 +1,10 @@
 // REST API. Each route: validate the query string, fetch rows, hand them to a pure domain function.
 
 import { Router, type Request } from 'express';
-import type { Grade, MetaResponse, ReviewFilters, Subject } from '../shared/types';
+import type { Grade, GrantReportResponse, MetaResponse, ReviewFilters, Subject } from '../shared/types';
 import type { Repository } from './data/repository';
+import { buildGrantFacts } from './domain/grants';
+import { buildGrantAttention, writeGrantReport } from './domain/narrative';
 import { buildReview } from './domain/review';
 
 class BadRequest extends Error {}
@@ -48,11 +50,15 @@ async function parseReviewFilters(req: Request, repo: Repository): Promise<Revie
     subject = subjectText;
   }
 
-  const excludeText = queryString(req, 'excludeSuspect');
-  if (excludeText && excludeText !== 'true' && excludeText !== 'false') throw new BadRequest('excludeSuspect must be true or false');
-  const excludeSuspect = excludeText === 'true' ? true : undefined;
+  const excludeSuspect = parseExcludeSuspect(req) || undefined;
 
   return { month, district, block, grade, subject, excludeSuspect };
+}
+
+function parseExcludeSuspect(req: Request): boolean {
+  const text = queryString(req, 'excludeSuspect');
+  if (text && text !== 'true' && text !== 'false') throw new BadRequest('excludeSuspect must be true or false');
+  return text === 'true';
 }
 
 export function createApiRouter(repo: Repository): Router {
@@ -83,6 +89,28 @@ export function createApiRouter(repo: Repository): Router {
       repo.getMonths(),
     ]);
     res.json(buildReview(rows, months, filters));
+  });
+
+  router.get('/grants/:grantId', async (req, res) => {
+    const grants = await repo.getGrants();
+    const grant = grants.find((g) => g.grantId === req.params.grantId);
+    if (!grant) throw new BadRequest(`Unknown grant "${req.params.grantId}"`);
+
+    const records = await repo.getGrantMonthRecords(grant.grantId);
+    const months = records.map((r) => r.month).sort();
+    const month = queryString(req, 'month') ?? months[months.length - 1];
+    if (!months.includes(month)) throw new BadRequest(`No report for ${grant.grantId} in "${month}"`);
+
+    const [schoolRows, finance, evidence] = await Promise.all([
+      repo.getSchoolMonths({ districts: grant.districts }),
+      repo.getGrantFinance(grant.grantId),
+      repo.getEvidence(grant.grantId, month),
+    ]);
+    const facts = buildGrantFacts({
+      grant, records, month, schoolRows, finance, evidence, excludeSuspect: parseExcludeSuspect(req),
+    });
+    const body: GrantReportResponse = { ...facts, attention: buildGrantAttention(facts), report: writeGrantReport(facts) };
+    res.json(body);
   });
 
   // Unknown /api paths
